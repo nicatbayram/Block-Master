@@ -29,8 +29,8 @@
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/block-master.git
-   cd block-master
+   git clone https://github.com/nicatbayram/Block-Master.git
+   cd Block-Master
    ```
 
 2. **Install dependencies**:

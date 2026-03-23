@@ -1,62 +1,96 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS } from '../assets/colors';
+import { COLORS, BLOCK_COLORS } from '../assets/colors';
 
-const Cell = ({ size, filled, isGhost, isActive }) => {
+const Cell = ({ size, filled, colorIndex, isGhost, isClearing }) => {
+  if (!filled && !isGhost) {
+    // Empty cell - recessed dark look
+    return (
+      <View style={[styles.container, { width: size, height: size }]}>
+        <View style={styles.emptyCell} />
+      </View>
+    );
+  }
+
+  if (isGhost) {
+    return (
+      <View style={[styles.container, { width: size, height: size }]}>
+        <View style={styles.ghostCell} />
+      </View>
+    );
+  }
+
+  // Filled cell - 3D beveled colored block
+  const colorSet = BLOCK_COLORS[(colorIndex - 1) % BLOCK_COLORS.length] || BLOCK_COLORS[0];
+
+  if (isClearing) {
+    return (
+      <View style={[styles.container, { width: size, height: size }]}>
+        <View style={[styles.block, styles.clearingBlock]} />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { width: size, height: size }]}>
-      {filled && (
-         <View style={[
-           styles.block,
-           isGhost ? styles.ghost : (isActive ? styles.active : styles.placed),
-         ]} />
-      )}
+      <View style={[
+        styles.block,
+        {
+          backgroundColor: colorSet.base,
+          borderTopColor: colorSet.highlight,
+          borderLeftColor: colorSet.highlight,
+          borderBottomColor: colorSet.shadow,
+          borderRightColor: colorSet.shadow,
+        }
+      ]} />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    padding: 1, 
+    padding: 1.5,
   },
-  block: {
+  emptyCell: {
     flex: 1,
+    backgroundColor: COLORS.emptyCellBg,
     borderRadius: 4,
+    borderWidth: 0.5,
+    borderColor: COLORS.emptyCellBorder,
   },
-  placed: {
-    backgroundColor: COLORS.placedBlock,
-    borderTopWidth: 3,
-    borderTopColor: '#81C784', // Lighter green for top highlight
-    borderLeftWidth: 3,
-    borderLeftColor: '#81C784',
-    borderBottomWidth: 3,
-    borderBottomColor: '#388E3C', // Darker green for bottom shadow
-    borderRightWidth: 3,
-    borderRightColor: '#388E3C',
-    elevation: 3,
-  },
-  active: {
-    backgroundColor: COLORS.accentBlue,
-    borderTopWidth: 3,
-    borderTopColor: '#64B5F6', // Lighter blue
-    borderLeftWidth: 3,
-    borderLeftColor: '#64B5F6',
-    borderBottomWidth: 3,
-    borderBottomColor: '#1976D2', // Darker blue
-    borderRightWidth: 3,
-    borderRightColor: '#1976D2',
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-  },
-  ghost: {
+  ghostCell: {
+    flex: 1,
     backgroundColor: COLORS.ghostPiece,
     borderRadius: 4,
     borderWidth: 1.5,
-    borderColor: 'rgba(76, 175, 80, 0.4)',
-  }
+    borderColor: COLORS.ghostBorder,
+  },
+  block: {
+    flex: 1,
+    borderRadius: 5,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+  },
+  clearingBlock: {
+    backgroundColor: '#FFFFFF',
+    borderTopColor: '#FFFFFF',
+    borderLeftColor: '#FFFFFF',
+    borderBottomColor: '#DDDDDD',
+    borderRightColor: '#DDDDDD',
+  },
 });
 
-export default React.memo(Cell);
+export default React.memo(Cell, (prev, next) => {
+  return prev.filled === next.filled && 
+         prev.colorIndex === next.colorIndex && 
+         prev.isGhost === next.isGhost &&
+         prev.isClearing === next.isClearing &&
+         prev.size === next.size;
+});

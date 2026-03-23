@@ -1,30 +1,8 @@
 import React from 'react';
-import { View, StyleSheet, Text } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Piece, { PIECE_SCALE } from './Piece';
 import { CELL_SIZE } from './Board';
 import { COLORS } from '../assets/colors';
-
-const MiniPiece = ({ piece }) => {
-  if (!piece || !piece.shape) return <View style={styles.miniPiecePlaceholder} />;
-  
-  const MINI_CELL_SIZE = CELL_SIZE * 0.4;
-
-  return (
-    <View style={styles.miniPieceContainer}>
-      {piece.shape.map((row, r) => (
-        <View key={`${piece.id}-mini-row-${r}`} style={styles.row}>
-          {row.map((cellFilled, c) => (
-             <View key={`${piece.id}-mini-cell-${r}-${c}`} style={{ width: MINI_CELL_SIZE, height: MINI_CELL_SIZE }}>
-               {cellFilled === 1 && (
-                  <View style={[styles.miniCell, { backgroundColor: COLORS.placedBlock }]} />
-               )}
-             </View>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-};
 
 const PieceTray = ({ trayPieces, onDragUpdate, onDragEnd }) => {
   return (
@@ -48,15 +26,20 @@ const PieceTray = ({ trayPieces, onDragUpdate, onDragEnd }) => {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: 'center',
   },
   trayContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-evenly',
+    alignItems: 'center',
     width: '100%',
-    paddingHorizontal: 10,
-    height: CELL_SIZE * 3 * PIECE_SCALE + 16, // Max potential piece height
+    paddingHorizontal: 8,
+    minHeight: CELL_SIZE * 3 * PIECE_SCALE + 12,
+    backgroundColor: COLORS.cardBg,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingTop: 12,
     zIndex: 10,
   },
   slot: {
@@ -64,40 +47,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 10,
   },
-  queueContainer: {
-    width: '90%',
-    alignItems: 'flex-start',
-    marginBottom: 10,
-    backgroundColor: COLORS.emptyCell,
-    borderRadius: 8,
-    padding: 8,
-  },
-  queueLabel: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.textSecondary,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  queuePieces: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '40%', // Take up little space
-  },
-  miniPieceContainer: {
-    // scale to be smaller
-  },
-  miniPiecePlaceholder: {
-    width: CELL_SIZE * 0.4 * 3,
-  },
-  row: {
-    flexDirection: 'row',
-  },
-  miniCell: {
-    flex: 1,
-    margin: 0.5,
-    borderRadius: 2,
-  }
 });
 
 export default PieceTray;

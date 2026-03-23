@@ -1,31 +1,33 @@
-import { useState, useCallback } from 'react';
-import { createEmptyBoard, canPlacePiece, placePiece, checkAndClearLines, checkGameOver, applyGravityFlip } from '../utils/boardLogic';
-import { generateInitialTray, generateInitialQueue, generateRandomPiece } from '../utils/pieceGenerator';
+import { useState, useCallback, useRef } from 'react';
+import { createEmptyBoard, canPlacePiece, placePiece, checkAndClearLines, checkGameOver } from '../utils/boardLogic';
+import { generateInitialTray, generateRandomPiece } from '../utils/pieceGenerator';
 import { calculateScore } from '../utils/scoreCalculator';
+
+const CLEAR_ANIMATION_DELAY = 350; // ms to show clearing animation
 
 export const useGameState = () => {
   const [board, setBoard] = useState(createEmptyBoard());
   const [score, setScore] = useState(0);
   const [trayPieces, setTrayPieces] = useState(generateInitialTray());
-  const [queuePieces, setQueuePieces] = useState(generateInitialQueue());
-  const [gravityFlipUsed, setGravityFlipUsed] = useState(false);
   const [comboCount, setComboCount] = useState(0);
   const [lastLinesCleared, setLastLinesCleared] = useState(0);
   const [lastAddedScore, setLastAddedScore] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
+  const [clearingCells, setClearingCells] = useState(null);
+  const clearTimeoutRef = useRef(null);
 
   const handlePlacePiece = useCallback((trayIndex, row, col) => {
     const piece = trayPieces[trayIndex];
     if (!piece) return false;
 
     if (!canPlacePiece(board, piece.shape, row, col)) {
-      return false; // Invalid move
+      return false;
     }
 
-    const { newBoard, blocksPlaced } = placePiece(board, piece.shape, row, col);
-    const { newBoard: clearedBoard, linesCleared } = checkAndClearLines(newBoard);
+    const { newBoard: boardAfterPlace, blocksPlaced } = placePiece(board, piece.shape, row, col, piece.colorIndex);
+    const { newBoard: clearedBoard, linesCleared, cellsToClear } = checkAndClearLines(boardAfterPlace);
     
-    // Update combo (linesCleared now includes rows + cols + subgrids)
+    // Update combo
     let newCombo = comboCount;
     if (linesCleared > 0) {
       newCombo += 1;
@@ -35,21 +37,18 @@ export const useGameState = () => {
     setComboCount(newCombo);
     setLastLinesCleared(linesCleared);
 
-    // Calculate score with combo bonus
+    // Calculate score
     const baseScore = calculateScore(blocksPlaced, linesCleared);
     const bonus = newCombo > 1 ? baseScore * (newCombo - 1) : 0;
     const totalAdded = baseScore + bonus;
     
     setScore(prev => prev + totalAdded);
     setLastAddedScore(totalAdded);
-    
-    setBoard(clearedBoard);
 
-    // Update tray: set this slot to null
+    // Update tray
     const newTray = [...trayPieces];
     newTray[trayIndex] = null;
     
-    // If all slots are empty, refill the tray
     const allEmpty = newTray.every(p => p === null);
     let nextTray = newTray;
     if (allEmpty) {
@@ -57,48 +56,48 @@ export const useGameState = () => {
     }
     setTrayPieces(nextTray);
 
-    // Check game over against the pieces that will be in the tray next
-    const activePieces = nextTray.filter(p => p !== null);
-    if (activePieces.length > 0 && checkGameOver(clearedBoard, activePieces)) {
-      setIsGameOver(true);
-    }
+    // Handle clearing animation
+    if (linesCleared > 0 && cellsToClear && cellsToClear.length > 0) {
+      // Show intermediate board (with pieces placed but not yet cleared)
+      setBoard(boardAfterPlace);
+      setClearingCells(cellsToClear);
 
-    return true; // Move successful
-  }, [board, trayPieces, comboCount]);
+      // Clear the timeout if one is already pending
+      if (clearTimeoutRef.current) clearTimeout(clearTimeoutRef.current);
 
-  const handleGravityFlip = useCallback(() => {
-    if (gravityFlipUsed) return false;
-    
-    const flippedBoard = applyGravityFlip(board);
-    const { newBoard: clearedBoard, linesCleared } = checkAndClearLines(flippedBoard);
-    
-    if (linesCleared > 0) {
-       const addedScore = calculateScore(0, linesCleared);
-       setScore(prev => prev + addedScore);
-       setLastAddedScore(addedScore);
-    }
-    
-    setBoard(clearedBoard);
-    setGravityFlipUsed(true);
-
-    const activePieces = trayPieces.filter(p => p !== null);
-    if (checkGameOver(clearedBoard, activePieces)) {
-      setIsGameOver(true);
+      clearTimeoutRef.current = setTimeout(() => {
+        setBoard(clearedBoard);
+        setClearingCells(null);
+        
+        // Check game over after clearing
+        const activePieces = nextTray.filter(p => p !== null);
+        if (activePieces.length > 0 && checkGameOver(clearedBoard, activePieces)) {
+          setIsGameOver(true);
+        }
+      }, CLEAR_ANIMATION_DELAY);
+    } else {
+      setBoard(clearedBoard);
+      
+      // Check game over
+      const activePieces = nextTray.filter(p => p !== null);
+      if (activePieces.length > 0 && checkGameOver(clearedBoard, activePieces)) {
+        setIsGameOver(true);
+      }
     }
 
     return true;
-  }, [board, gravityFlipUsed, trayPieces]);
+  }, [board, trayPieces, comboCount]);
 
   const resetGame = useCallback(() => {
+    if (clearTimeoutRef.current) clearTimeout(clearTimeoutRef.current);
     setBoard(createEmptyBoard());
     setScore(0);
     setComboCount(0);
     setLastAddedScore(0);
     setLastLinesCleared(0);
     setTrayPieces(generateInitialTray());
-    setQueuePieces(generateInitialQueue());
-    setGravityFlipUsed(false);
     setIsGameOver(false);
+    setClearingCells(null);
   }, []);
 
   return {
@@ -108,11 +107,9 @@ export const useGameState = () => {
     lastLinesCleared,
     lastAddedScore,
     trayPieces,
-    queuePieces,
-    gravityFlipUsed,
     isGameOver,
+    clearingCells,
     handlePlacePiece,
-    handleGravityFlip,
     resetGame,
   };
 };

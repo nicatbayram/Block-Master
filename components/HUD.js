@@ -3,28 +3,25 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../assets/colors';
 
-const HUD = ({ score, highScore, onBack, onSettings }) => {
+const HUD = ({ score, highScore, onSettings }) => {
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={onBack} style={styles.iconButton}>
-          <Ionicons name="arrow-back" size={28} color={COLORS.textPrimary} />
-        </TouchableOpacity>
+        {/* High Score - left */}
+        <View style={styles.highScoreBox}>
+          <Text style={styles.crownIcon}>👑</Text>
+          <Text style={styles.highScoreValue}>{highScore}</Text>
+        </View>
 
+        {/* Score - center */}
         <View style={styles.centerContainer}>
           <Text style={styles.scoreText}>{score}</Text>
         </View>
 
-        <View style={styles.rightContainer}>
-          <View style={styles.highScoreBox}>
-             <Text style={styles.todayLabel}>Today</Text>
-             <Ionicons name="trophy" size={16} color="#FFD700" style={styles.trophyIcon} />
-             <Text style={styles.highScoreValue}>{highScore}</Text>
-          </View>
-          <TouchableOpacity onPress={onSettings} style={[styles.iconButton, { marginLeft: 15 }]}>
-            <Ionicons name="settings-sharp" size={24} color="#BDBDBD" />
-          </TouchableOpacity>
-        </View>
+        {/* Settings - right */}
+        <TouchableOpacity onPress={onSettings} style={styles.iconButton}>
+          <Ionicons name="settings-sharp" size={24} color={COLORS.textSecondary} />
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -33,24 +30,33 @@ const HUD = ({ score, highScore, onBack, onSettings }) => {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    paddingTop: 10,
+    paddingTop: 8,
     paddingHorizontal: 20,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 80,
+    height: 70,
   },
-  iconButton: {
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+  highScoreBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cardBg,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+  },
+  crownIcon: {
+    fontSize: 16,
+    marginRight: 6,
+  },
+  highScoreValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.gold,
   },
   centerContainer: {
     position: 'absolute',
@@ -61,42 +67,20 @@ const styles = StyleSheet.create({
     zIndex: -1,
   },
   scoreText: {
-    fontSize: 56,
-    fontWeight: '800',
+    fontSize: 52,
+    fontWeight: '900',
     color: COLORS.textPrimary,
-    fontFamily: 'System', // Bold sans-serif
+    textShadowColor: 'rgba(59, 130, 246, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
   },
-  rightContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  iconButton: {
+    padding: 10,
+    borderRadius: 14,
+    backgroundColor: COLORS.cardBg,
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
   },
-  highScoreBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  todayLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-    marginRight: 6,
-  },
-  trophyIcon: {
-    marginRight: 4,
-  },
-  highScoreValue: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  }
 });
 
 export default HUD;

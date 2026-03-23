@@ -5,13 +5,12 @@ import Animated, {
   useAnimatedStyle, 
   withTiming, 
   withDelay,
+  withSpring,
   runOnJS,
   Easing
 } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../assets/colors';
 
-const PARTICLE_COUNT = 6;
+const PARTICLE_COUNT = 8;
 
 const StarParticle = ({ angle, delay }) => {
   const distance = useSharedValue(0);
@@ -19,12 +18,12 @@ const StarParticle = ({ angle, delay }) => {
   const scale = useSharedValue(0);
 
   useEffect(() => {
-    scale.value = withDelay(delay, withTiming(1, { duration: 200 }));
-    distance.value = withDelay(delay, withTiming(60, { 
-      duration: 800, 
+    scale.value = withDelay(delay, withTiming(1.2, { duration: 150 }));
+    distance.value = withDelay(delay, withTiming(50 + Math.random() * 30, { 
+      duration: 600, 
       easing: Easing.out(Easing.quad) 
     }));
-    opacity.value = withDelay(delay + 400, withTiming(0, { duration: 400 }));
+    opacity.value = withDelay(delay + 300, withTiming(0, { duration: 300 }));
   }, [delay]);
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -36,14 +35,13 @@ const StarParticle = ({ angle, delay }) => {
         { translateX },
         { translateY },
         { scale: scale.value },
-        { rotate: `${distance.value * 2}deg` }
       ],
     };
   });
 
   return (
     <Animated.View style={[styles.particle, animatedStyle]}>
-      <Ionicons name="star" size={14} color="#FFD700" />
+      <View style={styles.particleDot} />
     </Animated.View>
   );
 };
@@ -56,14 +54,15 @@ const FloatingScore = ({ value, onComplete }) => {
   const particles = useMemo(() => {
     return Array.from({ length: PARTICLE_COUNT }).map((_, i) => ({
       angle: (i * (2 * Math.PI)) / PARTICLE_COUNT,
-      delay: Math.random() * 200,
+      delay: Math.random() * 150,
     }));
   }, []);
 
   useEffect(() => {
-    scale.value = withTiming(1, { duration: 300, easing: Easing.back(1.5) });
-    translateY.value = withTiming(-120, { duration: 1200 });
-    opacity.value = withDelay(800, withTiming(0, { duration: 400 }, (finished) => {
+    scale.value = withSpring(1.2, { damping: 8, stiffness: 200 });
+    scale.value = withDelay(200, withSpring(1, { damping: 12 }));
+    translateY.value = withTiming(-100, { duration: 1000, easing: Easing.out(Easing.quad) });
+    opacity.value = withDelay(700, withTiming(0, { duration: 300 }, (finished) => {
       if (finished && onComplete) {
         runOnJS(onComplete)();
       }
@@ -93,28 +92,34 @@ const FloatingScore = ({ value, onComplete }) => {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: '40%',
-    left: '45%',
+    top: '35%',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
     zIndex: 1000,
     pointerEvents: 'none',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   scoreBox: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   text: {
-    fontSize: 42,
-    fontWeight: '800',
-    color: COLORS.orange,
-    textShadowColor: 'rgba(0,0,0,0.2)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
+    fontSize: 48,
+    fontWeight: '900',
+    color: '#FFD700',
+    textShadowColor: 'rgba(255, 215, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
   },
   particle: {
     position: 'absolute',
-  }
+  },
+  particleDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFD700',
+  },
 });
 
 export default FloatingScore;

@@ -5,8 +5,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, run
 import Cell from './Cell';
 import { CELL_SIZE } from './Board';
 
-// Used inside Piece tray where we might want the piece rendered a bit smaller than board cells
-export const PIECE_SCALE = 0.8; 
+export const PIECE_SCALE = 0.65;
 
 const Piece = ({ piece, onDragEnd, onDragUpdate, index }) => {
   const isDragging = useSharedValue(false);
@@ -14,51 +13,42 @@ const Piece = ({ piece, onDragEnd, onDragUpdate, index }) => {
   const translateY = useSharedValue(0);
 
   const panGesture = Gesture.Pan()
-    .onStart((event) => {
+    .onStart(() => {
       isDragging.value = true;
-      // We don't record offset because we want to soft-center the piece on the finger
-      // for that "professional" feel where the piece jumps slightly to your touch center
     })
     .onUpdate((event) => {
       translateX.value = event.translationX;
-      translateY.value = event.translationY - 80; // Larger lift for better visibility
+      translateY.value = event.translationY - 80;
       
-      // The visual center of the piece is roughly where the finger is + translation - offset
-      // But event.absoluteX/Y is where the finger is NOW.
-      // Since we want the piece centered on the finger (shifted up):
       if (onDragUpdate) {
         runOnJS(onDragUpdate)(event.absoluteX, event.absoluteY - 80, piece, index);
       }
     })
     .onEnd((event) => {
       isDragging.value = false;
-      translateX.value = withSpring(0);
-      translateY.value = withSpring(0);
+      translateX.value = withSpring(0, { damping: 20, stiffness: 200 });
+      translateY.value = withSpring(0, { damping: 20, stiffness: 200 });
       
       if (onDragEnd) {
         runOnJS(onDragEnd)(event.absoluteX, event.absoluteY - 80, piece, index);
       }
     });
 
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        { translateX: translateX.value },
-        { translateY: translateY.value },
-        // Scale up smoothly while dragging
-        { scale: withSpring(isDragging.value ? 1.1 / PIECE_SCALE : 1, { 
-            damping: 15, 
-            stiffness: 120 
-          }) 
-        }
-      ],
-      zIndex: isDragging.value ? 1000 : 1,
-      opacity: withTiming(isDragging.value ? 0.9 : 1, { duration: 150 }),
-    };
-  });
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+      { scale: withSpring(isDragging.value ? 1.1 / PIECE_SCALE : 1, { 
+          damping: 15, 
+          stiffness: 150 
+        }) 
+      }
+    ],
+    zIndex: isDragging.value ? 1000 : 1,
+    opacity: withTiming(isDragging.value ? 0.9 : 1, { duration: 100 }),
+  }));
 
   if (!piece || !piece.shape) {
-    // Empty slot place holder
     return <View style={{ width: CELL_SIZE * 3 * PIECE_SCALE, height: CELL_SIZE * 3 * PIECE_SCALE }} />;
   }
 
@@ -70,7 +60,11 @@ const Piece = ({ piece, onDragEnd, onDragUpdate, index }) => {
             {row.map((cellFilled, c) => (
               <View key={`${piece.id}-cell-${r}-${c}`} style={{ width: CELL_SIZE * PIECE_SCALE, height: CELL_SIZE * PIECE_SCALE }}>
                 {cellFilled === 1 && (
-                    <Cell size={CELL_SIZE * PIECE_SCALE} filled={true} isActive={true} />
+                  <Cell 
+                    size={CELL_SIZE * PIECE_SCALE} 
+                    filled={true} 
+                    colorIndex={piece.colorIndex || 1} 
+                  />
                 )}
               </View>
             ))}
@@ -83,7 +77,7 @@ const Piece = ({ piece, onDragEnd, onDragUpdate, index }) => {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 8,
+    padding: 4,
   },
   row: {
     flexDirection: 'row',

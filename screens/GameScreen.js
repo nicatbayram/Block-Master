@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameState } from '../hooks/useGameState';
 import { useHighScore } from '../hooks/useHighScore';
@@ -8,14 +8,15 @@ import PieceTray from '../components/PieceTray';
 import HUD from '../components/HUD';
 import FloatingScore from '../components/FloatingScore';
 import ComboBanner from '../components/ComboBanner';
+import ClearEffect from '../components/ClearEffect';
 import { canPlacePiece } from '../utils/boardLogic';
 import { COLORS } from '../assets/colors';
 
 const GameScreen = ({ navigation }) => {
   const { 
     board, score, comboCount, lastLinesCleared, lastAddedScore, 
-    trayPieces, queuePieces, gravityFlipUsed, isGameOver, 
-    handlePlacePiece, handleGravityFlip, resetGame 
+    trayPieces, isGameOver, clearingCells,
+    handlePlacePiece, resetGame 
   } = useGameState();
   
   const { highScore, saveHighScore } = useHighScore();
@@ -38,65 +39,58 @@ const GameScreen = ({ navigation }) => {
   useEffect(() => {
     if (isGameOver) {
       saveHighScore(score);
-      navigation.navigate('GameOver', { score, isNewRecord: score > highScore });
+      // Small delay so player can see the final state
+      setTimeout(() => {
+        navigation.navigate('GameOver', { score, isNewRecord: score > highScore });
+      }, 500);
     }
   }, [isGameOver, score, highScore, saveHighScore, navigation]);
 
-  const measureBoard = () => {
+  const measureBoard = useCallback(() => {
     if (boardRef.current) {
       boardRef.current.measure((x, y, width, height, pageX, pageY) => {
         setBoardLayout({ x: pageX, y: pageY });
       });
     }
-  };
+  }, []);
 
-  const calculateGridPos = (absoluteX, absoluteY, piece) => {
-    const BOARD_PADDING = 20;
-    const GRID_OFFSET = 6; // 4px border + 2px padding in Board.js grid
-    const LIFT_OFFSET = 80; // Must match Piece.js
+  const calculateGridPos = useCallback((absoluteX, absoluteY, piece) => {
+    const BOARD_PADDING = 16;
+    const GRID_OFFSET = 5;
     
-    // Instead of absolute top-left, let's find the grid cell closest to the finger
-    // then center the piece on that cell.
     const boardRelativeX = absoluteX - boardLayout.x - BOARD_PADDING - GRID_OFFSET;
     const boardRelativeY = absoluteY - boardLayout.y - BOARD_PADDING - GRID_OFFSET;
 
-    // Which cell corresponds to the finger position?
     const fingerCellCol = Math.floor(boardRelativeX / CELL_SIZE);
     const fingerCellRow = Math.floor(boardRelativeY / CELL_SIZE);
 
-    // If we want the piece to be centered on the finger,
-    // the startRow/Col should be offsets of the fingerCell.
-    // For a 1x1, it's just fingerCell.
-    // For a 3x3, it's fingerCell - 1.
     const startRow = fingerCellRow - Math.floor((piece.shape.length - 1) / 2);
     const startCol = fingerCellCol - Math.floor((piece.shape[0].length - 1) / 2);
     
     return { row: startRow, col: startCol };
-  };
+  }, [boardLayout]);
 
-  const handleDragUpdate = (absoluteX, absoluteY, piece, index) => {
+  const handleDragUpdate = useCallback((absoluteX, absoluteY, piece, index) => {
     const { row, col } = calculateGridPos(absoluteX, absoluteY, piece);
     
-    // Validate if it can be placed to show ghost
     if (canPlacePiece(board, piece.shape, row, col)) {
       setGhost({ piece, row, col });
     } else {
       setGhost(null);
     }
-  };
+  }, [board, calculateGridPos]);
 
-  const handleDragEnd = (absoluteX, absoluteY, piece, index) => {
+  const handleDragEnd = useCallback((absoluteX, absoluteY, piece, index) => {
     const { row, col } = calculateGridPos(absoluteX, absoluteY, piece);
     handlePlacePiece(index, row, col);
     setGhost(null);
-  };
+  }, [calculateGridPos, handlePlacePiece]);
 
   return (
     <SafeAreaView style={styles.container}>
       <HUD 
         score={score} 
         highScore={highScore} 
-        onBack={() => navigation.goBack()}
         onSettings={() => navigation.navigate('Settings')}
       />
       
@@ -105,7 +99,15 @@ const GameScreen = ({ navigation }) => {
            board={board} 
            ghostPiece={ghost?.piece}
            ghostPos={ghost ? { row: ghost.row, col: ghost.col } : null}
+           clearingCells={clearingCells}
          />
+         
+         {clearingCells && (
+           <ClearEffect 
+             cellsToClear={clearingCells}
+             onComplete={() => {}}
+           />
+         )}
          
          {showScore && (
            <FloatingScore 

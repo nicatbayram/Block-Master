@@ -1,39 +1,61 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { 
+  useSharedValue, 
+  useAnimatedStyle, 
+  withSpring, 
+  withDelay, 
+  withTiming,
+  withSequence,
+} from 'react-native-reanimated';
 import { useHighScore } from '../hooks/useHighScore';
 import { COLORS } from '../assets/colors';
 
 const HomeScreen = ({ navigation }) => {
   const { highScore } = useHighScore();
+  const titleScale = useSharedValue(0);
+  const buttonOpacity = useSharedValue(0);
+  const buttonTranslateY = useSharedValue(30);
+
+  useEffect(() => {
+    titleScale.value = withSpring(1, { damping: 8, stiffness: 100 });
+    buttonOpacity.value = withDelay(300, withTiming(1, { duration: 400 }));
+    buttonTranslateY.value = withDelay(300, withSpring(0, { damping: 12 }));
+  }, []);
+
+  const titleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: titleScale.value }],
+  }));
+
+  const buttonStyle = useAnimatedStyle(() => ({
+    opacity: buttonOpacity.value,
+    transform: [{ translateY: buttonTranslateY.value }],
+  }));
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.titleContainer}>
-          <Text style={styles.title}>Block{'\n'}Master</Text>
-        </View>
+        <Animated.View style={[styles.titleContainer, titleStyle]}>
+          <Text style={styles.titleBlock}>BLOCK</Text>
+          <Text style={styles.titleBlast}>BLAST</Text>
+        </Animated.View>
         
         <View style={styles.scoreBoard}>
-           <Text style={styles.todayLabel}>Today 🏆</Text>
+           <Text style={styles.crownIcon}>👑</Text>
+           <Text style={styles.highScoreLabel}>BEST SCORE</Text>
            <Text style={styles.highScoreValue}>{highScore}</Text>
         </View>
 
-        <View style={styles.buttonContainer}>
+        <Animated.View style={[styles.buttonContainer, buttonStyle]}>
           <TouchableOpacity 
-             style={styles.newGameButton} 
+             style={styles.playButton} 
              onPress={() => navigation.navigate('Game')}
+             activeOpacity={0.8}
           >
-            <Text style={styles.newGameText}>NEW GAME</Text>
+            <Text style={styles.playButtonText}>▶  PLAY</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity 
-             style={styles.continueButton} 
-             onPress={() => navigation.navigate('Game')}
-          >
-            <Text style={styles.continueText}>CONTINUE</Text>
-          </TouchableOpacity>
-        </View>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
@@ -46,73 +68,84 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingTop: 80,
+    paddingTop: 100,
     alignItems: 'center',
     paddingHorizontal: 20,
   },
   titleContainer: {
-    marginBottom: 60,
+    marginBottom: 50,
+    alignItems: 'center',
   },
-  title: {
-    fontSize: 56,
+  titleBlock: {
+    fontSize: 58,
     fontWeight: '900',
-    color: COLORS.placedBlock,
-    textAlign: 'center',
-    lineHeight: 60,
-    letterSpacing: -1,
+    color: COLORS.textPrimary,
+    letterSpacing: 8,
+    textShadowColor: 'rgba(59, 130, 246, 0.5)',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 15,
+  },
+  titleBlast: {
+    fontSize: 58,
+    fontWeight: '900',
+    color: '#3B82F6',
+    letterSpacing: 8,
+    textShadowColor: 'rgba(59, 130, 246, 0.6)',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 20,
+    marginTop: -8,
   },
   scoreBoard: {
     alignItems: 'center',
-    marginBottom: 80,
+    marginBottom: 60,
+    backgroundColor: COLORS.cardBg,
+    paddingHorizontal: 40,
+    paddingVertical: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
   },
-  todayLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
+  crownIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  highScoreLabel: {
+    fontSize: 12,
+    fontWeight: '700',
     color: COLORS.textSecondary,
-    marginBottom: 5,
+    letterSpacing: 2,
+    marginBottom: 4,
   },
   highScoreValue: {
-    fontSize: 48,
+    fontSize: 42,
     fontWeight: '900',
-    color: COLORS.textPrimary,
+    color: COLORS.gold,
+    textShadowColor: 'rgba(255, 215, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
   buttonContainer: {
     width: '100%',
     alignItems: 'center',
-    gap: 15,
   },
-  newGameButton: {
-    backgroundColor: '#1282a2', // Cerulean
-    width: '80%',
+  playButton: {
+    backgroundColor: '#3B82F6',
+    width: '75%',
     paddingVertical: 18,
-    borderRadius: 8,
+    borderRadius: 16,
     alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#fff',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    elevation: 8,
+    shadowColor: '#3B82F6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
   },
-  newGameText: {
-    color: '#fefcfb',
-    fontSize: 20,
+  playButtonText: {
+    color: '#FFFFFF',
+    fontSize: 22,
     fontWeight: '900',
-    letterSpacing: 1,
+    letterSpacing: 3,
   },
-  continueButton: {
-    width: '80%',
-    paddingVertical: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#034078', // Yale Blue
-  },
-  continueText: {
-    color: '#1282a2', // Cerulean
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 1,
-  }
 });
 
 export default HomeScreen;
